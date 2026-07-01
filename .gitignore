@@ -1,0 +1,37 @@
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python cache
+__pycache__/
+pytest_cache/
+*.py[cod]
+*.class
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+#DE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+#Environment
+.env
+.env.*
+
+#OS
+.DS_Store
+Thumbs.db
+
+
+#other
+logs
+test
+#
+config.json
