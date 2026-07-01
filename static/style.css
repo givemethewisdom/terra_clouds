@@ -1,0 +1,296 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f0f2f5;
+}
+
+/* Сайдбар */
+.sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 340px;
+    height: 100vh;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    color: white;
+    z-index: 1000;
+    box-shadow: 2px 0 20px rgba(0,0,0,0.2);
+    overflow-y: auto;
+}
+
+.sidebar-header {
+    padding: 25px 20px;
+    background: rgba(0,0,0,0.3);
+    text-align: center;
+}
+
+.sidebar-header h2 {
+    font-size: 24px;
+    margin-bottom: 5px;
+}
+
+.sidebar-header p {
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.sidebar-content {
+    padding: 20px;
+}
+
+.section {
+    background: rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+
+.section-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    opacity: 0.9;
+}
+
+/* Кнопки годов */
+.years-container {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.year-btn {
+    flex: 1;
+    min-width: 60px;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+    color: white;
+}
+
+.year-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+}
+
+.year-active {
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.5);
+}
+
+/* Режимы карты */
+.layer-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.layer-btn {
+    flex: 1;
+    padding: 10px;
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 13px;
+}
+
+.layer-btn:hover {
+    background: rgba(255,255,255,0.3);
+}
+
+.layer-active {
+    background: rgba(255,255,255,0.4);
+    border-color: white;
+}
+
+/* Поля ввода */
+.input-field {
+    width: 100%;
+    padding: 12px;
+    background: white;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.input-field:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102,126,234,0.2);
+}
+
+/* Кнопки */
+.btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 8px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+/* Статус */
+.status {
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    text-align: center;
+    margin: 15px 0;
+}
+
+.status-info {
+    background: rgba(255,255,255,0.2);
+    color: white;
+}
+
+.status-success {
+    background: #10b981;
+    color: white;
+}
+
+.status-error {
+    background: #ef4444;
+    color: white;
+}
+
+.status-warning {
+    background: #f59e0b;
+    color: #333;
+}
+
+/* Статистика */
+.stats {
+    background: rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 12px;
+}
+
+.stats-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    font-size: 13px;
+}
+
+/* Попап на карте */
+.area-popup {
+    min-width: 220px;
+    padding: 5px;
+}
+
+.area-popup-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #333;
+    margin-bottom: 8px;
+    padding-bottom: 5px;
+    border-bottom: 2px solid #667eea;
+}
+
+.area-popup-year {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 8px;
+}
+
+.area-popup-path {
+    background: #f5f5f5;
+    padding: 6px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-family: monospace;
+    word-break: break-all;
+    margin: 8px 0;
+}
+
+.area-popup-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.area-popup-buttons button {
+    flex: 1;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.area-popup-buttons button:hover {
+    transform: scale(1.02);
+    filter: brightness(1.1);
+}
+
+/* Цвета кнопок в попапе */
+button[class*="btn-open"] {
+    background: #10b981 !important;
+    color: white !important;
+}
+
+button[class*="btn-copy"] {
+    background: #3b82f6 !important;
+    color: white !important;
+}
+
+button[class*="btn-delete"] {
+    background: #ef4444 !important;
+    color: white !important;
+}
+
+/* Карта */
+#map {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 340px;
+}
+
+/* Скроллбар */
+.sidebar::-webkit-scrollbar {
+    width: 8px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+    background: rgba(255,255,255,0.1);
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.3);
+    border-radius: 4px;
+}
+
+.sidebar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,255,255,0.5);
+}

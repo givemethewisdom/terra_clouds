@@ -14,7 +14,7 @@
             <h2>🗺️ Редактор участков</h2>
             <p>Управление геоданными</p>
         </div>
-
+        
         <div class="sidebar-content">
             <div class="section">
                 <div class="section-title">🗺️ Режим карты</div>
@@ -37,14 +37,14 @@
             </div>
 
             <button id="saveBtn" class="btn btn-primary">💾 Сохранить участок</button>
-
+            
             <div id="status" class="status status-info">✅ Готов</div>
-
+            
             <div class="section">
                 <div class="section-title">📊 Статистика</div>
                 <div id="stats" class="stats"></div>
             </div>
-
+            
             <div style="text-align: center; margin-top: 20px;">
                 <small>📁 Файл: {{ areas_file }}</small>
             </div>
@@ -55,34 +55,37 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
     <script>
+        // Передаем данные из Flask в JavaScript
+        const areasData = {{ areas|safe }};
+        
         const yearColors = {2023:'#10b981', 2024:'#f59e0b', 2025:'#8b5cf6', 2026:'#ef4444'};
-        let currentYear = 2024;
+        let currentYear = 2026;
         let currentGeometry = null;
-        let areas = {{ areas|tojson }};
+        let areas = areasData;
         let currentLayer = null;
 
-        let map = L.map('map').setView([55.75, 37.62], 10);
+        // Инициализация карты (без атрибуции, чтобы убрать флаг)
+        let map = L.map('map', { attributionControl: false }).setView([55.75, 37.62], 10);
 
+        // Слои карты (атрибуция убрана для всех)
         const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap',
             maxZoom: 19
         });
 
         const satelliteLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
             subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
-            attribution: '© Google',
             maxZoom: 20
         });
 
         const hybridLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
             subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
-            attribution: '© Google',
             maxZoom: 20
         });
 
         streetLayer.addTo(map);
         currentLayer = streetLayer;
 
+        // Переключение слоев
         document.getElementById('layerStreet').onclick = () => {
             map.removeLayer(currentLayer);
             streetLayer.addTo(map);
@@ -115,6 +118,7 @@
             });
         }
 
+        // Кнопки годов
         let yearsDiv = document.getElementById('years');
         for(let year of [2023,2024,2025,2026]) {
             let btn = document.createElement('button');
@@ -124,22 +128,31 @@
             btn.onclick = () => {
                 currentYear = year;
                 updateStatus(`Выбран ${year} год`, 'info');
-                document.querySelectorAll('.year-btn').forEach(b => b.classList.remove('year-btn-active'));
-                btn.classList.add('year-btn-active');
+                document.querySelectorAll('.year-btn').forEach(b => b.classList.remove('year-active'));
+                btn.classList.add('year-active');
             };
             yearsDiv.appendChild(btn);
         }
-        yearsDiv.firstChild.classList.add('year-btn-active');
+        if(yearsDiv.firstChild) yearsDiv.firstChild.classList.add('year-active');
 
+        // Инструменты рисования
         let drawnItems = new L.FeatureGroup();
         map.addLayer(drawnItems);
 
         let drawControl = new L.Control.Draw({
             edit: { featureGroup: drawnItems, remove: true },
             draw: {
-                polygon: { shapeOptions: { color: '#ef4444' }, allowIntersection: false },
-                rectangle: { shapeOptions: { color: '#ef4444' } },
-                circle: false, marker: false, polyline: false, circlemarker: false
+                polygon: {
+                    shapeOptions: { color: '#ef4444', weight: 2 },
+                    allowIntersection: false
+                },
+                rectangle: {
+                    shapeOptions: { color: '#ef4444', weight: 2 }
+                },
+                circle: false,
+                marker: false,
+                polyline: false,
+                circlemarker: false
             }
         });
         map.addControl(drawControl);
@@ -148,15 +161,16 @@
             drawnItems.clearLayers();
             drawnItems.addLayer(e.layer);
             currentGeometry = e.layer.toGeoJSON();
-            updateStatus('Фигура нарисована', 'success');
+            updateStatus('✅ Фигура нарисована! Введите данные и сохраните', 'success');
         });
 
         map.on('draw:deleted', function() {
             drawnItems.clearLayers();
             currentGeometry = null;
-            updateStatus('Фигура удалена', 'warning');
+            updateStatus('🗑 Фигура удалена', 'warning');
         });
 
+        // Открытие локального пути
         function openLocalPath(path) {
             fetch('/open_path', {
                 method: 'POST',
@@ -167,114 +181,219 @@
                   if(!data.success) {
                       updateStatus('Ошибка: ' + data.error, 'error');
                   }
+              }).catch(err => {
+                  updateStatus('Ошибка: ' + err.message, 'error');
               });
         }
 
-        function loadAreas() {
-            areas.forEach(area => {
-                let coords = area.coordinates.map(c => [c[0], c[1]]);
-                let color = yearColors[area.year] || '#6b7280';
+        // ========== ДОБАВЛЕНИЕ ОДНОГО УЧАСТКА НА КАРТУ ==========
+        function addSingleArea(area) {
+            if (!area.coordinates) return;
+            let coords = area.coordinates.map(c => [c[0], c[1]]);
+            let color = yearColors[area.year] || '#6b7280';
 
-                let popupHtml = `
-                    <div class="area-popup">
-                        <div class="area-popup-title">📌 ${area.name || 'Участок ' + area.id}</div>
-                        <div class="area-popup-year">📅 ${area.year} год</div>
-                        <div class="area-popup-path">📁 ${area.link}</div>
-                        <div class="area-popup-buttons">
-                            <button class="btn-open" data-path="${area.link}">Открыть</button>
-                            <button class="btn-copy" data-path="${area.link}">Копировать</button>
-                            <button class="btn-delete" data-id="${area.id}">Удалить</button>
-                        </div>
-                    </div>
-                `;
+            let polygon = L.polygon(coords, {
+                color: color,
+                weight: 2,
+                fillColor: color,
+                fillOpacity: 0.3
+            }).addTo(map);
 
-                let polygon = L.polygon(coords, {
-                    color: color,
-                    weight: 2,
-                    fillColor: color,
-                    fillOpacity: 0.3
-                }).bindPopup(popupHtml, { className: 'custom-popup' }).addTo(map);
+            // Сохраняем ссылку на полигон в объекте участка для последующего удаления
+            area.polygon = polygon;
 
-                polygon.on('popupopen', function() {
-                    setTimeout(() => {
-                        document.querySelector('.btn-open')?.addEventListener('click', (e) => {
-                            openLocalPath(e.target.dataset.path);
-                        });
-                        document.querySelector('.btn-copy')?.addEventListener('click', (e) => {
-                            navigator.clipboard.writeText(e.target.dataset.path);
-                            updateStatus('Путь скопирован', 'success');
-                        });
-                        document.querySelector('.btn-delete')?.addEventListener('click', async (e) => {
-                            if(confirm('Удалить участок?')) {
-                                await fetch('/delete_area', {
-                                    method: 'POST',
-                                    headers: {'Content-Type': 'application/json'},
-                                    body: JSON.stringify({id: parseInt(e.target.dataset.id)})
-                                });
-                                location.reload();
-                            }
-                        });
-                    }, 100);
-                });
+            // Создаем попап с уникальными ID для кнопок
+            let popupContent = document.createElement('div');
+            popupContent.className = 'area-popup';
+            popupContent.innerHTML = `
+                <div class="area-popup-title">📌 ${area.name || 'Участок ' + area.id}</div>
+                <div class="area-popup-year">📅 ${area.year} год</div>
+                <div class="area-popup-path">📁 ${area.link}</div>
+                <div class="area-popup-buttons">
+                    <button class="btn-open-${area.id}" data-path="${area.link.replace(/\\/g, '/')}">Открыть</button>
+                    <button class="btn-copy-${area.id}" data-path="${area.link}">Копировать</button>
+                    <button class="btn-delete-${area.id}" data-id="${area.id}">Удалить</button>
+                </div>
+            `;
+
+            polygon.bindPopup(popupContent);
+
+            // Обработчики событий для попапа
+            polygon.on('popupopen', function() {
+                // Кнопка открыть
+                const openBtn = document.querySelector(`.btn-open-${area.id}`);
+                if(openBtn) {
+                    openBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        openLocalPath(openBtn.dataset.path);
+                    };
+                }
+
+                // Кнопка копировать
+                const copyBtn = document.querySelector(`.btn-copy-${area.id}`);
+                if(copyBtn) {
+                    copyBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        navigator.clipboard.writeText(copyBtn.dataset.path);
+                        updateStatus('📋 Путь скопирован', 'success');
+                    };
+                }
+
+                // Кнопка удалить
+                const deleteBtn = document.querySelector(`.btn-delete-${area.id}`);
+                if(deleteBtn) {
+                    deleteBtn.onclick = async (e) => {
+                        e.stopPropagation();
+                        if(confirm(`Удалить участок "${area.name || 'Участок ' + area.id}"?`)) {
+                            await deleteArea(area.id);
+                        }
+                    };
+                }
             });
         }
 
-        document.getElementById('saveBtn').onclick = async () => {
-            if(!currentGeometry) {
-                updateStatus('Сначала нарисуйте участок', 'error');
-                return;
-            }
-            let areaName = document.getElementById('areaName').value;
-            if(!areaName) {
-                updateStatus('Введите название', 'error');
-                return;
-            }
-            let link = document.getElementById('link').value;
-            if(!link) {
-                updateStatus('Введите путь к файлу', 'error');
-                return;
-            }
-
-            let coords = currentGeometry.geometry.coordinates[0].map(c => [c[1], c[0]]);
-
+        // ========== УДАЛЕНИЕ УЧАСТКА (динамическое) ==========
+        async function deleteArea(areaId) {
             try {
-                let response = await fetch('/save', {
+                const response = await fetch('/delete_area', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({year: currentYear, coordinates: coords, link: link, name: areaName})
+                    body: JSON.stringify({id: areaId})
                 });
-                let result = await response.json();
+                const result = await response.json();
                 if(result.success) {
-                    updateStatus(`Участок "${areaName}" сохранен`, 'success');
-                    setTimeout(() => location.reload(), 1000);
+                    // Находим участок в массиве
+                    const index = areas.findIndex(a => a.id === areaId);
+                    if (index !== -1) {
+                        const area = areas[index];
+                        // Удаляем полигон с карты
+                        if (area.polygon) {
+                            map.removeLayer(area.polygon);
+                        }
+                        // Удаляем из массива
+                        areas.splice(index, 1);
+                        // Обновляем статистику
+                        updateStats();
+                        updateStatus(`✅ Участок "${area.name || areaId}" удален`, 'success');
+                    }
                 } else {
-                    updateStatus('Ошибка сохранения', 'error');
+                    updateStatus('❌ Ошибка удаления: ' + (result.error || 'неизвестная ошибка'), 'error');
+                }
+            } catch(err) {
+                console.error('Ошибка:', err);
+                updateStatus('❌ Ошибка удаления', 'error');
+            }
+        }
+
+        // ========== ЗАГРУЗКА ВСЕХ УЧАСТКОВ ==========
+        function loadAreas() {
+            if (!areas || areas.length === 0) return;
+            areas.forEach(area => addSingleArea(area));
+        }
+
+        // ========== СОХРАНЕНИЕ НОВОГО УЧАСТКА ==========
+        document.getElementById('saveBtn').onclick = async () => {
+            if(!currentGeometry) {
+                updateStatus('❌ Сначала нарисуйте участок на карте!', 'error');
+                return;
+            }
+
+            const areaName = document.getElementById('areaName').value.trim();
+            if(!areaName) {
+                updateStatus('❌ Введите название участка!', 'error');
+                return;
+            }
+
+            const link = document.getElementById('link').value.trim();
+            if(!link) {
+                updateStatus('❌ Введите путь к файлу или папке!', 'error');
+                return;
+            }
+
+            // Получаем координаты
+            let coords;
+            if (currentGeometry.geometry.type === 'Polygon') {
+                coords = currentGeometry.geometry.coordinates[0].map(c => [c[1], c[0]]);
+            } else {
+                updateStatus('❌ Неподдерживаемый тип фигуры', 'error');
+                return;
+            }
+
+            const data = {
+                year: currentYear,
+                coordinates: coords,
+                link: link,
+                name: areaName
+            };
+
+            try {
+                const response = await fetch('/save', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if(result.success) {
+                    // Создаем объект нового участка (с id, полученным от сервера)
+                    const newArea = {
+                        id: result.id,
+                        year: currentYear,
+                        coordinates: coords,
+                        link: link,
+                        name: areaName
+                    };
+                    // Добавляем в массив
+                    areas.push(newArea);
+                    // Добавляем на карту
+                    addSingleArea(newArea);
+                    // Очищаем поля ввода
+                    document.getElementById('areaName').value = '';
+                    document.getElementById('link').value = '';
+                    // Сбрасываем нарисованную фигуру
+                    drawnItems.clearLayers();
+                    currentGeometry = null;
+                    // Обновляем статистику
+                    updateStats();
+                    updateStatus(`✅ Участок "${areaName}" сохранен!`, 'success');
+                } else {
+                    updateStatus('❌ Ошибка сохранения: ' + (result.error || 'неизвестная ошибка'), 'error');
                 }
             } catch(e) {
-                updateStatus('Ошибка: ' + e.message, 'error');
+                console.error('Ошибка:', e);
+                updateStatus('❌ Ошибка: ' + e.message, 'error');
             }
         };
 
+        // ========== СТАТУС И СТАТИСТИКА ==========
         function updateStatus(msg, type) {
-            let status = document.getElementById('status');
-            status.textContent = msg;
-            status.className = 'status';
-            if(type === 'success') status.classList.add('status-success');
-            else if(type === 'error') status.classList.add('status-error');
-            else if(type === 'warning') status.classList.add('status-warning');
-            else status.classList.add('status-info');
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = msg;
+            statusDiv.className = 'status';
+            if(type === 'success') statusDiv.classList.add('status-success');
+            else if(type === 'error') statusDiv.classList.add('status-error');
+            else if(type === 'warning') statusDiv.classList.add('status-warning');
+            else statusDiv.classList.add('status-info');
         }
 
         function updateStats() {
-            let stats = {};
+            if (!areas || areas.length === 0) {
+                document.getElementById('stats').innerHTML = '<div class="stats-item">Нет участков</div>';
+                return;
+            }
+
+            const stats = {};
             areas.forEach(a => stats[a.year] = (stats[a.year]||0)+1);
             let html = '';
             for(let year of [2023,2024,2025,2026]) {
-                let count = stats[year] || 0;
-                let color = yearColors[year];
+                const count = stats[year] || 0;
+                const color = yearColors[year];
                 html += `<div class="stats-item">
                     <span>● ${year} год</span>
-                    <span style="color:${color}; font-weight:600;">${count} участков</span>
+                    <span style="color:${color}; font-weight:600;">${count}</span>
                 </div>`;
             }
             html += `<div class="stats-item" style="border-top:1px solid rgba(255,255,255,0.2); margin-top:8px; padding-top:8px;">
@@ -284,8 +403,17 @@
             document.getElementById('stats').innerHTML = html;
         }
 
+        window.addEventListener('beforeunload', function (e) {
+    navigator.sendBeacon('/shutdown');
+});
+
+
+
+
+        // ========== ЗАПУСК ==========
         loadAreas();
         updateStats();
+
     </script>
 </body>
 </html>
