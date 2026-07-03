@@ -63,6 +63,10 @@ def shutdown():
     return jsonify({'success': True, 'message': 'Сервер завершает работу'})
 
 
+def normalize_path_for_json(path):
+    """Заменяет обратные слеши на прямые для корректного JSON"""
+    return path.replace('\\', '/')
+
 def load_config():
     global areas_file_path
     logger.info("Загрузка конфигурации...")
@@ -72,17 +76,38 @@ def load_config():
                 config = json.load(f)
                 areas_file_path = config.get('areas_file')
                 if areas_file_path:
+                    # Приводим к абсолютному пути, если он относительный
                     if not os.path.isabs(areas_file_path):
                         areas_file_path = os.path.join(os.getcwd(), areas_file_path)
                     logger.info(f"Загружен путь к areas.json: {areas_file_path}")
                 else:
                     logger.warning("В config.json не указан 'areas_file', используем по умолчанию.")
                     areas_file_path = os.path.join(os.getcwd(), DEFAULT_AREAS_FILE)
+        except json.JSONDecodeError:
+            # Если JSON сломан из-за обратных слешей, пробуем исправить
+            logger.warning("Ошибка парсинга config JSON, пытаемся заменить слеш")
+            try:
+                with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
+                    content = f.read()
+                    # Заменяем все обратные слеши на прямые (делаем валидный JSON)
+                    content = content.replace('\\', '/')
+                    config = json.loads(content)
+                    areas_file_path = config.get('areas_file')
+                    if areas_file_path:
+                        if not os.path.isabs(areas_file_path):
+                            areas_file_path = os.path.join(os.getcwd(), areas_file_path)
+                        logger.info(f"Исправленный путь: {areas_file_path}")
+                    else:
+                        areas_file_path = os.path.join(os.getcwd(), DEFAULT_AREAS_FILE)
+            except Exception as e2:
+                logger.error(f"Не удалось исправить JSON: {e2}")
+                areas_file_path = os.path.join(os.getcwd(), DEFAULT_AREAS_FILE)
         except Exception as e:
             logger.error(f"Ошибка чтения config.json: {e}")
             areas_file_path = os.path.join(os.getcwd(), DEFAULT_AREAS_FILE)
     else:
-        default_path = os.path.join(os.getcwd(), DEFAULT_AREAS_FILE)
+        # Создаём config с путём по умолчанию (с прямыми слешами)
+        default_path = normalize_path_for_json(os.path.join(os.getcwd(), DEFAULT_AREAS_FILE))
         config = {'areas_file': default_path}
         try:
             with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
@@ -93,15 +118,16 @@ def load_config():
             logger.error(f"Ошибка создания config.json: {e}")
             areas_file_path = default_path
 
-
 def save_config(areas_path):
     global areas_file_path
     try:
-        config = {'areas_file': areas_path}
+        # Нормализуем путь для JSON (заменяем \ на /)
+        normalized_path = normalize_path_for_json(areas_path)
+        config = {'areas_file': normalized_path}
         with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
             json.dump(config, f, indent=2, ensure_ascii=False)
-        areas_file_path = areas_path
-        logger.info(f"Конфиг обновлён: {areas_path}")
+        areas_file_path = areas_path  # сохраняем оригинальный путь (с системным разделителем)
+        logger.info(f"Конфиг обновлён: {normalized_path}")
         return True
     except Exception as e:
         logger.error(f"Ошибка сохранения config.json: {e}")

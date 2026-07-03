@@ -58,7 +58,7 @@
         // Передаем данные из Flask в JavaScript
         const areasData = {{ areas|safe }};
         
-        const yearColors = {2023:'#10b981', 2024:'#f59e0b', 2025:'#8b5cf6', 2026:'#ef4444'};
+        const yearColors = {2023:'#E53935', 2024:'#F57C00', 2025:'#FDD835', 2026:'#26C6DA',2027:'#66BB6A'};
         let currentYear = 2026;
         let currentGeometry = null;
         let areas = areasData;
@@ -120,7 +120,7 @@
 
         // Кнопки годов
         let yearsDiv = document.getElementById('years');
-        for(let year of [2023,2024,2025,2026]) {
+        for(let year of [2023,2024,2025,2026,2027]) {
             let btn = document.createElement('button');
             btn.textContent = year;
             btn.className = 'year-btn';
@@ -388,7 +388,7 @@
             const stats = {};
             areas.forEach(a => stats[a.year] = (stats[a.year]||0)+1);
             let html = '';
-            for(let year of [2023,2024,2025,2026]) {
+            for(let year of [2023,2024,2025,2026,2027]) {
                 const count = stats[year] || 0;
                 const color = yearColors[year];
                 html += `<div class="stats-item">
